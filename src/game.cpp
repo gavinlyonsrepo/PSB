@@ -1,69 +1,43 @@
 #include "game.hpp"
-#include "level_loader.hpp"
-#include "iostream"
 
-Game::Game(const std::string& levelPath)
-	: m_window(sf::VideoMode(800, 400), "PETSCII Clone"),
-	  m_player({1, 1}, 24)
-{
-	const int TILE_SIZE = 24;
+#include <iostream>
 
-	if (!LevelLoader::loadLevelFromFile(levelPath, m_level)) {
+#include "app.hpp"
+
+Game::Game(App& app)
+	: State(app),
+	  m_player({0, 0}, static_cast<int>(app.tileset().tileSize().x)) {
+
+	const std::string levelPath = m_app.selectedLevelPath();
+
+	if (!m_level.load(levelPath, m_app.tileset().tileCount())) {
 		std::cerr << "Failed to load level: " << levelPath << "\n";
-		m_window.close(); // <- Close window
+		m_app.changeState(StateId::MainMenu); // back to the menu, no window closing
 		return;
 	}
 
-	int levelWidth = static_cast<int>(m_level[0].size());
-	int levelHeight = static_cast<int>(m_level.size());
-
-	std::vector<int> levelFlat;
-	for (const auto& row : m_level) {
-		levelFlat.insert(levelFlat.end(), row.begin(), row.end());
-	}
-
-	std::string assetPath = "../assets/tileset/tileset.png";
-	m_tileMap.load(assetPath, sf::Vector2u(TILE_SIZE, TILE_SIZE), levelFlat.data(), levelWidth, levelHeight);
-
-	m_window.setFramerateLimit(60);
+	m_tileMap.build(m_app.tileset(), m_level);
+	m_player.setTilePos(m_level.playerStart());
 }
 
-void Game::run() {
-	sf::Clock clock;
-	while (m_window.isOpen()) {
-		processEvents();
-		sf::Time delta = clock.restart();
-		update(delta);
-		render();
-	}
-}
-
-void Game::processEvents() {
-	sf::Event event;
-	while (m_window.pollEvent(event)) {
-		if (event.type == sf::Event::Closed)
-			m_window.close();
-	}
+void Game::handleEvent(const sf::Event& event) {
+	if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Escape)
+		m_app.changeState(StateId::MainMenu);
 }
 
 void Game::update(sf::Time delta) {
-	if (sf::Keyboard::isKeyPressed(sf::Keyboard::W)) m_player.tryMove(0, -1, m_level);
-	if (sf::Keyboard::isKeyPressed(sf::Keyboard::S)) m_player.tryMove(0, 1, m_level);
-	if (sf::Keyboard::isKeyPressed(sf::Keyboard::A)) m_player.tryMove(-1, 0, m_level);
-	if (sf::Keyboard::isKeyPressed(sf::Keyboard::D)) m_player.tryMove(1, 0, m_level);
-
-	if (sf::Keyboard::isKeyPressed(sf::Keyboard::Escape))
-		m_window.close();
+	// isKeyPressed reads global key state, so only react while we have focus
+	if (m_app.window().hasFocus()) {
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::W)) m_player.tryMove(0, -1, m_level);
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::S)) m_player.tryMove(0, 1, m_level);
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::A)) m_player.tryMove(-1, 0, m_level);
+		if (sf::Keyboard::isKeyPressed(sf::Keyboard::D)) m_player.tryMove(1, 0, m_level);
+	}
 
 	m_player.update(delta);
 }
 
-void Game::render() {
-	m_window.clear();
-	m_window.draw(m_tileMap);
-	m_player.draw(m_window);
-	m_window.display();
+void Game::draw(sf::RenderTarget& target) {
+	target.draw(m_tileMap);
+	target.draw(m_player);
 }
-
-
-

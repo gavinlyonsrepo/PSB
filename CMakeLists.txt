@@ -4,20 +4,24 @@ project(PETSCII_sequel)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(SFML 2.5 REQUIRED COMPONENTS graphics window system)
-
-include_directories(include)
+# Pin to SFML 2.x: SFML 3 changes the API (events, sf::Quads, etc.)
+find_package(SFML 2.6 REQUIRED COMPONENTS graphics window system)
 
 add_executable(petscii_sequel
 	src/main.cpp
+	src/app.cpp
 	src/main_menu.cpp
 	src/game.cpp
+	src/level.cpp
+	src/tileset.cpp
 	src/tile_map.cpp
 	src/player.cpp
 	src/bitmap_font.cpp
-	src/level_loader.cpp
-	src/level_selector.cpp
 	src/level_editor.cpp
 )
 
-target_link_libraries(petscii_sequel sfml-graphics sfml-window sfml-system)
+target_include_directories(petscii_sequel PRIVATE include)
+target_compile_options(petscii_sequel PRIVATE -Wall -Wextra)
+target_compile_definitions(petscii_sequel PRIVATE
+	PSB_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets/")
+target_link_libraries(petscii_sequel PRIVATE sfml-graphics sfml-window sfml-system)

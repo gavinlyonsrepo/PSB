@@ -1,18 +1,18 @@
-
-#ifndef PLAYER_HPP
-#define PLAYER_HPP
+#pragma once
 
 #include <SFML/Graphics.hpp>
-#include <SFML/System/Clock.hpp>  
-#include <vector>
 
+#include "level.hpp"
 
 class Player : public sf::RectangleShape {
 public:
 	Player(sf::Vector2i tilePos, int tileSize);
-	void tryMove(int dx, int dy, const std::vector<std::vector<int>>& level);
+
+	// Teleport to a tile (used to place the player at the level's start).
+	void setTilePos(sf::Vector2i tilePos);
+
+	void tryMove(int dx, int dy, const Level& level);
 	void update(sf::Time delta);
-	void draw(sf::RenderWindow& window);
 
 private:
 	sf::Vector2i m_tilePos;
@@ -23,5 +23,3 @@ private:
 	sf::Time m_moveElapsed = sf::Time::Zero;
 	bool m_moving = false;
 };
-
-#endif

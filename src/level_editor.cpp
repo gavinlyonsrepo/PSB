@@ -1,218 +1,165 @@
 #include "level_editor.hpp"
-#include <fstream>
+
+#include <algorithm>
+#include <filesystem>
 #include <iostream>
-#include <sstream>
 
-LevelEditor::LevelEditor(sf::RenderWindow& window, const std::string& levelFile)
-	: m_window(window), m_bitmapFont(), m_levelPath(levelFile),
-	  m_viewOffsetX(0), m_viewOffsetY(0) {
+#include "app.hpp"
 
-	if (!m_bitmapFont.load("../assets/fonts/c64_font.png")) {
-		std::cerr << "Failed to load font\n";
-		return;
-	}
+LevelEditor::LevelEditor(App& app)
+	: State(app),
+	  m_levelPath(app.selectedLevelPath()),
+	  m_tileSize(static_cast<int>(app.tileset().tileSize().x)) {
 
-	if (!m_tileset.loadFromFile("../assets/tileset/tileset.png")) {
-		std::cerr << "Failed to load tileset.png\n";
-		return;
-	}
-	
-	std::ifstream file(levelFile);
-	if (file) {
-		m_grid.clear();
-		std::string line;
-		while (std::getline(file, line)) {
-			std::istringstream iss(line);
-			std::vector<int> row;
-			int tile;
-			while (iss >> tile)
-				row.push_back(tile);
-			if (!row.empty())
-				m_grid.push_back(row);
-		}
-
-		if (!m_grid.empty()) {
-			m_rows = static_cast<int>(m_grid.size());
-			m_cols = static_cast<int>(m_grid[0].size());
-		} else {
-			std::cerr << "Level file is empty: " << levelFile << "\n";
-			m_grid = std::vector<std::vector<int>>(m_rows, std::vector<int>(m_cols, 9));
+	if (std::filesystem::exists(m_levelPath)) {
+		if (!m_level.load(m_levelPath, m_app.tileset().tileCount())) {
+			// Don't fall back to a blank level here: saving would overwrite the broken file.
+			std::cerr << "Editor not opened: fix " << m_levelPath << " first\n";
+			m_app.changeState(StateId::MainMenu);
+			return;
 		}
 	} else {
-		std::cerr << "Failed to open level: " << levelFile << "\n";
-		m_grid = std::vector<std::vector<int>>(m_rows, std::vector<int>(m_cols, 9));
+		m_level = Level::blank(10, 10, 9);
 	}
-	m_view = m_window.getDefaultView();
+
+	m_tileMap.build(m_app.tileset(), m_level);
+	m_view = m_app.window().getDefaultView();
 }
 
-void LevelEditor::run() {
-	m_window.setFramerateLimit(60);
-	while (m_window.isOpen()) {
-		handleInput();
-		draw();
-	}
-}
+void LevelEditor::handleEvent(const sf::Event& event) {
+	if (event.type != sf::Event::KeyPressed) return;
 
-void LevelEditor::handleInput() {
-	sf::Event event;
-	while (m_window.pollEvent(event)) {
-		if (event.type == sf::Event::Closed)
-			m_window.close();
+	const int tileCount = m_app.tileset().tileCount();
 
-		if (event.type == sf::Event::KeyPressed) {
-			switch (event.key.code) {
-				case sf::Keyboard::Escape:
-					m_window.close();
-					return;
-				case sf::Keyboard::W:
-					if (m_cursorY > 0) m_cursorY--;
-					break;
-				case sf::Keyboard::S:
-					if (m_cursorY < m_rows - 1) m_cursorY++;
-					break;
-				case sf::Keyboard::A:
-					if (m_cursorX > 0) m_cursorX--;
-					break;
-				case sf::Keyboard::D:
-					if (m_cursorX < m_cols - 1) m_cursorX++;
-					break;
-				case sf::Keyboard::Up:
-					m_view.move(0, -m_tileSize);
-					clampView();
-					break;
-				case sf::Keyboard::Down:
-					m_view.move(0, m_tileSize);
-					clampView();
-					break;
-				case sf::Keyboard::Left:
-					m_view.move(-m_tileSize, 0);
-					clampView();
-					break;
-				case sf::Keyboard::Right:
-					m_view.move(m_tileSize, 0);
-					clampView();
-					break;
-				case sf::Keyboard::Add:
-				case sf::Keyboard::Equal:
-					m_selectedTile = (m_selectedTile + 1) % 256;
-					break;
-				case sf::Keyboard::Subtract:
-				case sf::Keyboard::Dash:
-					m_selectedTile = (m_selectedTile - 1 + 256) % 256;
-					break;
-				case sf::Keyboard::Space:
-					m_grid[m_cursorY][m_cursorX] = m_selectedTile;
-					break;
-				case sf::Keyboard::Enter:
-					saveLevel(m_levelPath);
-					break;
-				default:
-					break;
-			}
-		}
+	switch (event.key.code) {
+		case sf::Keyboard::Escape:
+			m_app.changeState(StateId::MainMenu);
+			return;
+		case sf::Keyboard::W:
+			if (m_cursorY > 0) m_cursorY--;
+			break;
+		case sf::Keyboard::S:
+			if (m_cursorY < m_level.height() - 1) m_cursorY++;
+			break;
+		case sf::Keyboard::A:
+			if (m_cursorX > 0) m_cursorX--;
+			break;
+		case sf::Keyboard::D:
+			if (m_cursorX < m_level.width() - 1) m_cursorX++;
+			break;
+		case sf::Keyboard::Up:
+			m_view.move(0, static_cast<float>(-m_tileSize));
+			clampView();
+			break;
+		case sf::Keyboard::Down:
+			m_view.move(0, static_cast<float>(m_tileSize));
+			clampView();
+			break;
+		case sf::Keyboard::Left:
+			m_view.move(static_cast<float>(-m_tileSize), 0);
+			clampView();
+			break;
+		case sf::Keyboard::Right:
+			m_view.move(static_cast<float>(m_tileSize), 0);
+			clampView();
+			break;
+		case sf::Keyboard::Add:
+		case sf::Keyboard::Equal:
+			m_selectedTile = (m_selectedTile + 1) % tileCount;
+			break;
+		case sf::Keyboard::Subtract:
+		case sf::Keyboard::Dash:
+			m_selectedTile = (m_selectedTile - 1 + tileCount) % tileCount;
+			break;
+		case sf::Keyboard::Space:
+			m_level.setTile(m_cursorX, m_cursorY, m_selectedTile);
+			m_tileMap.setTile(m_cursorX, m_cursorY, m_selectedTile);
+			break;
+		case sf::Keyboard::P:
+			m_level.setPlayerStart({m_cursorX, m_cursorY}); // one player per level: this moves it
+			break;
+		case sf::Keyboard::Enter:
+			if (m_level.save(m_levelPath))
+				std::cout << "Level saved to " << m_levelPath << "\n";
+			break;
+		default:
+			break;
 	}
 }
 
-void LevelEditor::draw() {
-	m_window.clear();
+void LevelEditor::draw(sf::RenderTarget& target) {
+	// --- World space ---
+	target.setView(m_view);
+	target.draw(m_tileMap);
 
-	// --- Draw tile map in world space ---
-	sf::View view;
-	view.reset(sf::FloatRect(0, 0, static_cast<float>(m_window.getSize().x), static_cast<float>(m_window.getSize().y)));
-	m_window.setView(m_view);
+	// Only decorate the squares currently in view
+	const sf::Vector2f center = m_view.getCenter();
+	const sf::Vector2f half = m_view.getSize() / 2.f;
+	const int x0 = std::max(0, static_cast<int>((center.x - half.x) / m_tileSize));
+	const int y0 = std::max(0, static_cast<int>((center.y - half.y) / m_tileSize));
+	const int x1 = std::min(m_level.width() - 1, static_cast<int>((center.x + half.x) / m_tileSize));
+	const int y1 = std::min(m_level.height() - 1, static_cast<int>((center.y + half.y) / m_tileSize));
 
-	const int tilesPerColumn = m_tileset.getSize().y / m_tileSize;
-
-	for (int y = 0; y < m_rows; ++y) {
-		for (int x = 0; x < m_cols; ++x) {
-			int tileID = m_grid[y][x];
-
-			sf::Sprite sprite;
-			sprite.setTexture(m_tileset);
-
-			int tu = 0;
-			int tv = tileID;
-
-			if (tv < tilesPerColumn) {
-				sprite.setTextureRect(sf::IntRect(tu * m_tileSize, tv * m_tileSize, m_tileSize, m_tileSize));
-				sprite.setPosition(static_cast<float>(x * m_tileSize), static_cast<float>(y * m_tileSize));
-				m_window.draw(sprite);
-			}
-
-			std::string val = std::to_string(tileID);
-			m_bitmapFont.draw(m_window, val, sprite.getPosition() + sf::Vector2f(4, 2), sf::Color::Green);
+	for (int y = y0; y <= y1; ++y) {
+		for (int x = x0; x <= x1; ++x) {
+			const sf::Vector2f pos(static_cast<float>(x * m_tileSize), static_cast<float>(y * m_tileSize));
+			m_app.font().draw(target, std::to_string(m_level.tile(x, y)),
+				pos + sf::Vector2f(4, 2), sf::Color::Green);
 		}
 	}
 
-	// --- Draw cursor ---
-	sf::RectangleShape cursor(sf::Vector2f(m_tileSize - 2, m_tileSize - 2));
-	cursor.setPosition(m_cursorX * m_tileSize, m_cursorY * m_tileSize);
+	// Markers: P = player start, R = robot, S = secret (a square can show several)
+	const sf::Vector2i ps = m_level.playerStart();
+	m_app.font().draw(target, "P",
+		sf::Vector2f(static_cast<float>(ps.x * m_tileSize), static_cast<float>(ps.y * m_tileSize + 14)),
+		sf::Color::Cyan);
+
+	for (const Level::Placement& p : m_level.placements()) {
+		const bool robot = (p.kind == Level::PlacementKind::Robot);
+		m_app.font().draw(target, robot ? "R" : "S",
+			sf::Vector2f(static_cast<float>(p.pos.x * m_tileSize + (robot ? 8 : 16)),
+			             static_cast<float>(p.pos.y * m_tileSize + 14)),
+			robot ? sf::Color::Red : sf::Color::Magenta);
+	}
+
+	// Cursor
+	sf::RectangleShape cursor(sf::Vector2f(static_cast<float>(m_tileSize - 2), static_cast<float>(m_tileSize - 2)));
+	cursor.setPosition(static_cast<float>(m_cursorX * m_tileSize), static_cast<float>(m_cursorY * m_tileSize));
 	cursor.setFillColor(sf::Color::Transparent);
 	cursor.setOutlineColor(sf::Color::Red);
 	cursor.setOutlineThickness(2);
-	m_window.draw(cursor);
+	target.draw(cursor);
 
-	// --- Switch to HUD (UI) space for overlay text/sprite ---
-	m_window.setView(m_window.getDefaultView());
-	
+	// --- HUD in screen space ---
+	target.setView(target.getDefaultView());
 
-	sf::Vector2f pos(10.f, static_cast<float>(m_window.getSize().y) - m_tileSize - 20.f);
-	m_bitmapFont.draw(m_window, "Tile: " + std::to_string(m_selectedTile), pos, sf::Color::Yellow);
+	const sf::Vector2f pos(10.f, static_cast<float>(target.getSize().y) - m_tileSize - 20.f);
+	m_app.font().draw(target, "Tile: " + std::to_string(m_selectedTile), pos, sf::Color::Yellow);
 
-	if (m_selectedTile < tilesPerColumn) {
-		sf::Sprite previewSprite;
-		previewSprite.setTexture(m_tileset);
-		previewSprite.setTextureRect(sf::IntRect(0, m_selectedTile * m_tileSize, m_tileSize, m_tileSize));
-		previewSprite.setPosition(pos.x + 100.f, pos.y);
-		m_window.draw(previewSprite);
+	sf::Sprite preview(m_app.tileset().texture(), m_app.tileset().rect(m_selectedTile));
+	preview.setPosition(pos.x + 100.f, pos.y);
+	target.draw(preview);
 
-		sf::RectangleShape previewBorder(sf::Vector2f(m_tileSize, m_tileSize));
-		previewBorder.setPosition(pos.x + 100.f, pos.y);
-		previewBorder.setFillColor(sf::Color::Transparent);
-		previewBorder.setOutlineColor(sf::Color::White);
-		previewBorder.setOutlineThickness(1);
-		m_window.draw(previewBorder);
-	}
-
-	m_window.display();
-}
-
-
-void LevelEditor::saveLevel(const std::string& filename) {
-	std::ofstream file(filename);
-	if (!file) {
-		std::cerr << "Failed to save level.\n";
-		return;
-	}
-
-	for (const auto& row : m_grid) {
-		for (std::size_t i = 0; i < row.size(); ++i) {
-			file << row[i];
-			if (i != row.size() - 1)
-				file << ' ';
-		}
-		file << '\n';
-	}
-
-	std::cout << "Level saved to " << filename << "\n";
+	sf::RectangleShape previewBorder(sf::Vector2f(static_cast<float>(m_tileSize), static_cast<float>(m_tileSize)));
+	previewBorder.setPosition(pos.x + 100.f, pos.y);
+	previewBorder.setFillColor(sf::Color::Transparent);
+	previewBorder.setOutlineColor(sf::Color::White);
+	previewBorder.setOutlineThickness(1);
+	target.draw(previewBorder);
 }
 
 void LevelEditor::clampView() {
-	sf::Vector2f viewSize = m_view.getSize();
+	const sf::Vector2f viewSize = m_view.getSize();
 	sf::Vector2f center = m_view.getCenter();
 
 	const float halfWidth  = viewSize.x / 2.f;
 	const float halfHeight = viewSize.y / 2.f;
 
-	const float maxX = static_cast<float>(m_cols * m_tileSize) - halfWidth;
-	const float maxY = static_cast<float>(m_rows * m_tileSize) - halfHeight;
+	const float maxX = static_cast<float>(m_level.width() * m_tileSize) - halfWidth;
+	const float maxY = static_cast<float>(m_level.height() * m_tileSize) - halfHeight;
 
-	const float minX = halfWidth;
-	const float minY = halfHeight;
-
-	center.x = std::clamp(center.x, minX, std::max(minX, maxX));
-	center.y = std::clamp(center.y, minY, std::max(minY, maxY));
+	center.x = std::clamp(center.x, halfWidth,  std::max(halfWidth,  maxX));
+	center.y = std::clamp(center.y, halfHeight, std::max(halfHeight, maxY));
 
 	m_view.setCenter(center);
 }
-

@@ -1,30 +1,22 @@
-#ifndef GAME_HPP
-#define GAME_HPP
+#pragma once
 
 #include <SFML/Graphics.hpp>
-#include "tile_map.hpp"
+
+#include "level.hpp"
 #include "player.hpp"
-#include <vector>
+#include "state.hpp"
+#include "tile_map.hpp"
 
-class Game {
+class Game : public State {
 public:
-	explicit Game(const std::string& levelPath = "../assets/levels/level1.txt");
-	void run();
+	explicit Game(App& app);
+
+	void handleEvent(const sf::Event& event) override;
+	void update(sf::Time delta) override;
+	void draw(sf::RenderTarget& target) override;
 
 private:
-	void processEvents();
-	void update(sf::Time delta);
-	void render();
-
-private:
-	sf::RenderWindow m_window;
-	float m_speed = 100.0f;
 	Player m_player;
-	std::vector<std::vector<int>> m_level; // store level for movement logic
+	Level m_level;
 	TileMap m_tileMap;
 };
-
-
-#endif
-
-

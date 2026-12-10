@@ -1,40 +1,47 @@
-// src/TileMap.cpp
-
 #include "tile_map.hpp"
 
-bool TileMap::load(const std::string& tileset, sf::Vector2u tileSize, const int* tiles, unsigned int width, unsigned int height) {
-	if (!m_tileset.loadFromFile(tileset))
-		return false;
+void TileMap::build(const Tileset& tileset, const Level& level) {
+	m_tileset = &tileset;
+	m_width = level.width();
 
 	m_vertices.setPrimitiveType(sf::Quads);
-	m_vertices.resize(width * height * 4);
+	m_vertices.resize(static_cast<std::size_t>(level.width()) * level.height() * 4);
 
-	for (unsigned int i = 0; i < width; ++i) {
-		for (unsigned int j = 0; j < height; ++j) {
-			int tileNumber = tiles[i + j * width];
+	for (int y = 0; y < level.height(); ++y)
+		for (int x = 0; x < level.width(); ++x)
+			setTile(x, y, level.tile(x, y));
+}
 
-			int tu = tileNumber % (m_tileset.getSize().x / tileSize.x);
-			int tv = tileNumber / (m_tileset.getSize().x / tileSize.x);
+void TileMap::setTile(int x, int y, int id) {
+	const sf::Vector2u size = m_tileset->tileSize();
+	const sf::IntRect r = m_tileset->rect(id);
 
-			sf::Vertex* quad = &m_vertices[(i + j * width) * 4];
+	const float px = static_cast<float>(x * static_cast<int>(size.x));
+	const float py = static_cast<float>(y * static_cast<int>(size.y));
+	const float w = static_cast<float>(size.x);
+	const float h = static_cast<float>(size.y);
 
-			quad[0].position = sf::Vector2f(i * tileSize.x, j * tileSize.y);
-			quad[1].position = sf::Vector2f((i + 1) * tileSize.x, j * tileSize.y);
-			quad[2].position = sf::Vector2f((i + 1) * tileSize.x, (j + 1) * tileSize.y);
-			quad[3].position = sf::Vector2f(i * tileSize.x, (j + 1) * tileSize.y);
+	sf::Vertex* quad = &m_vertices[(static_cast<std::size_t>(y) * m_width + x) * 4];
 
-			quad[0].texCoords = sf::Vector2f(tu * tileSize.x, tv * tileSize.y);
-			quad[1].texCoords = sf::Vector2f((tu + 1) * tileSize.x, tv * tileSize.y);
-			quad[2].texCoords = sf::Vector2f((tu + 1) * tileSize.x, (tv + 1) * tileSize.y);
-			quad[3].texCoords = sf::Vector2f(tu * tileSize.x, (tv + 1) * tileSize.y);
-		}
-	}
+	quad[0].position = sf::Vector2f(px,     py);
+	quad[1].position = sf::Vector2f(px + w, py);
+	quad[2].position = sf::Vector2f(px + w, py + h);
+	quad[3].position = sf::Vector2f(px,     py + h);
 
-	return true;
+	const float tu = static_cast<float>(r.left);
+	const float tv = static_cast<float>(r.top);
+	const float tw = static_cast<float>(r.width);
+	const float th = static_cast<float>(r.height);
+
+	quad[0].texCoords = sf::Vector2f(tu,      tv);
+	quad[1].texCoords = sf::Vector2f(tu + tw, tv);
+	quad[2].texCoords = sf::Vector2f(tu + tw, tv + th);
+	quad[3].texCoords = sf::Vector2f(tu,      tv + th);
 }
 
 void TileMap::draw(sf::RenderTarget& target, sf::RenderStates states) const {
+	if (!m_tileset) return;
 	states.transform *= getTransform();
-	states.texture = &m_tileset;
+	states.texture = &m_tileset->texture();
 	target.draw(m_vertices, states);
 }

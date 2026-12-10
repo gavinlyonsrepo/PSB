@@ -1,36 +1,30 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
-#include <vector>
 #include <string>
-#include "bitmap_font.hpp"
-#include <sstream>
+
+#include "level.hpp"
+#include "state.hpp"
 #include "tile_map.hpp"
 
-class LevelEditor {
+class LevelEditor : public State {
 public:
-	LevelEditor(sf::RenderWindow& window, const std::string& levelFile);
-	void run();
+	explicit LevelEditor(App& app);
+
+	void handleEvent(const sf::Event& event) override;
+	void update(sf::Time) override {}
+	void draw(sf::RenderTarget& target) override;
 
 private:
-	sf::RenderWindow& m_window;
-	BitmapFont m_bitmapFont;
+	void clampView();
 
-	std::vector<std::vector<int>> m_grid;
-	int m_cursorX = 0;
-	int m_cursorY = 0;
-	int m_tileSize = 24;
-	sf::Texture m_tileset;
-	int m_rows = 10;
-	int m_cols = 10;
-	int m_selectedTile = 1; // Default tile value to place
 	std::string m_levelPath;
-	int m_viewOffsetX = 0; // Implement a camera offset X (viewport)
-	int m_viewOffsetY = 0; // Implement a camera offset Y (viewport)
+	int m_tileSize; // taken from the tileset
+	Level m_level;
+	TileMap m_tileMap;
 	sf::View m_view;
 
-	void draw();
-	void handleInput();
-	void saveLevel(const std::string& filename);
-	void clampView();
+	int m_cursorX = 0;
+	int m_cursorY = 0;
+	int m_selectedTile = 1; // tile value to place
 };

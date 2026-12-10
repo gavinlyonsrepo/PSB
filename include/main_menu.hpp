@@ -1,30 +1,23 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
-#include <vector>
 #include <string>
-#include "bitmap_font.hpp"
-#include "menu_option.hpp"
+#include <vector>
 
-class MainMenu {
+#include "menu_option.hpp"
+#include "state.hpp"
+
+class MainMenu : public State {
 public:
-	MainMenu(sf::RenderWindow& window);
-	void draw();
-    MenuOption run();
-	void navigate(int direction);
-	MenuOption getSelectedOption() const;
-	std::string getSelectedLevelPath() const;
-	std::string getSelectedLevelName() const;
+	explicit MainMenu(App& app);
+
+	void handleEvent(const sf::Event& event) override;
+	void update(sf::Time) override {}
+	void draw(sf::RenderTarget& target) override;
 
 private:
-	sf::RenderWindow& m_window;
-	BitmapFont m_bitmapFont;
-	std::vector<std::string> m_options;
-	std::vector<std::string> m_levelNames;
-	int m_selectedIndex;
-	int m_selectedLevelIndex = 0;
-	
-    void moveUp();
-    void moveDown();
-};
+	void activate(MenuOption option);
 
+	std::vector<std::string> m_options;
+	int m_selectedIndex = 0;
+};
