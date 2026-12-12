@@ -15,9 +15,11 @@ add_executable(petscii_sequel
 	src/level.cpp
 	src/tileset.cpp
 	src/tile_map.cpp
+	src/tile_properties.cpp
 	src/player.cpp
 	src/bitmap_font.cpp
 	src/level_editor.cpp
+	src/splash.cpp
 )
 
 target_include_directories(petscii_sequel PRIVATE include)

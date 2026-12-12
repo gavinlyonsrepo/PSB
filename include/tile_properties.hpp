@@ -1,24 +1,43 @@
 #pragma once
 
-#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
 
-// What each tile id means for gameplay. This replaces the magic "205" that was
-// hardcoded in Player. Add more flags (pushable, hazard, door...) here later.
-namespace tile_props {
+// Gameplay meaning of every tile of ONE tileset sheet. Stored in a text file
+// next to the sheet (tileset.png -> tileset.props) and edited in the level
+// editor, so marking tiles never needs a recompile.
+//
+//   # comment
+//   205 solid
+//   12 solid movable searchable
+class TileProperties {
+public:
+	enum Flag : std::uint8_t {
+		Solid      = 1 << 0, // cannot be entered (walls, water...)
+		Hazard     = 1 << 1, // entering it kills the player
+		Movable    = 1 << 2, // can be pushed (chairs, boxes...)
+		Searchable = 1 << 3, // can hold a secret (boxes, tables...)
+		Special    = 1 << 4, // elevator, teleporter, animated... (subtypes come later)
+	};
+	static constexpr int kFlagCount = 5;
 
-constexpr int kMaxTiles = 256;
+	// Number of tiles in the sheet; existing flags are kept.
+	void resize(int tileCount) { m_flags.resize(static_cast<std::size_t>(tileCount), 0); }
+	int tileCount() const { return static_cast<int>(m_flags.size()); }
 
-constexpr std::array<bool, kMaxTiles> makeSolidTable() {
-	std::array<bool, kMaxTiles> t{};
-	t[205] = true; // wall
-	// TODO: mark every other blocking tile (walls, crates, doors...) here
-	return t;
-}
+	std::uint8_t flags(int id) const;
+	bool has(int id, Flag flag) const { return (flags(id) & flag) != 0; }
+	void toggle(int id, Flag flag);
 
-inline constexpr std::array<bool, kMaxTiles> kSolid = makeSolidTable();
+	// load: false if the file is missing or invalid (nothing is changed then).
+	// save: keeps the previous file as <path>.bak.
+	bool load(const std::string& path);
+	bool save(const std::string& path) const;
 
-inline bool isSolid(int id) {
-	return id >= 0 && id < kMaxTiles && kSolid[id];
-}
+	static const char* name(Flag flag);
+	static bool fromName(const std::string& text, Flag& out);
 
-} // namespace tile_props
+private:
+	std::vector<std::uint8_t> m_flags;
+};

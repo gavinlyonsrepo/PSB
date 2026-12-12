@@ -17,13 +17,13 @@ void Player::setTilePos(sf::Vector2i tilePos) {
 	m_moving = false;
 }
 
-void Player::tryMove(int dx, int dy, const Level& level) {
+void Player::tryMove(int dx, int dy, const Level& level, const TileProperties& props) {
 	if (m_moving) return;
 
 	const sf::Vector2i nextTile = m_tilePos + sf::Vector2i(dx, dy);
 
-	// Handles bounds and walls (out of bounds counts as solid).
-	if (level.isSolid(nextTile.x, nextTile.y)) return;
+	// Handles bounds and solid tiles (out of bounds counts as solid).
+	if (level.isSolid(nextTile.x, nextTile.y, props)) return;
 
 	m_tilePos = nextTile;
 	m_targetPos = sf::Vector2f(static_cast<float>(m_tilePos.x * m_tileSize),

@@ -1,18 +1,20 @@
 #!/bin/bash
 
 # Output file
-output_file="grid.txt"
+output_file="level2.txt"
 
 # Grid dimensions
 cols=124
 rows=68
 
+# background tile
+bgtile=208
 # Create the grid
 > "$output_file"  # Clear the file if it exists
 for ((i = 0; i < rows; i++)); do
 	line=""
 	for ((j = 0; j < cols; j++)); do
-		line+="9"
+		line+=$bgtile
 		if (( j < cols - 1 )); then
 			line+=" "
 		fi

@@ -6,6 +6,7 @@
 #include "player.hpp"
 #include "state.hpp"
 #include "tile_map.hpp"
+#include "tileset_bundle.hpp"
 
 class Game : public State {
 public:
@@ -17,6 +18,7 @@ public:
 
 private:
 	Player m_player;
-	Level m_level;
+	Level m_level; // this game's own copy: tiles can change while playing (pushed boxes...)
 	TileMap m_tileMap;
+	TilesetBundle* m_bundle = nullptr; // owned by App
 };

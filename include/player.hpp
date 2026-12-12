@@ -3,6 +3,7 @@
 #include <SFML/Graphics.hpp>
 
 #include "level.hpp"
+#include "tile_properties.hpp"
 
 class Player : public sf::RectangleShape {
 public:
@@ -11,7 +12,7 @@ public:
 	// Teleport to a tile (used to place the player at the level's start).
 	void setTilePos(sf::Vector2i tilePos);
 
-	void tryMove(int dx, int dy, const Level& level);
+	void tryMove(int dx, int dy, const Level& level, const TileProperties& props);
 	void update(sf::Time delta);
 
 private:
