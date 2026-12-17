@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Output file
-output_file="level2.txt"
+output_file="levelx.txt"
 
 # Grid dimensions
 cols=124

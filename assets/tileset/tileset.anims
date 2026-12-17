@@ -1,0 +1,32 @@
+# Animated tiles for tileset.png
+#
+#   image <file>                        picture with the frames, one 24x24 tile per row.
+#                                       Numbering starts at 0 for the top tile.
+#   anim <tile> <ms> <frame> <frame>... while a level shows tile <tile> of tileset.png, draw
+#                                       these frames instead, each for <ms> milliseconds.
+#
+# All animations share one clock, so animations with the same <ms> change on the same beat.
+# Keep the four HVAC tiles on the same <ms> or the fan falls apart.
+#
+# To add an animation: draw its frames at the bottom of animtiles.png and add an "anim" line
+# whose frame numbers point at them. (Frame number = tile number in the picture minus 1.)
+
+image animtiles.png
+
+# flag             tiles 0-3 of animtiles.png
+anim 66 200 0 1 2 3
+
+# trash            tiles 4-7
+anim 148 500 4 5 6 7
+
+# HVAC: one big fan made of four tiles with two frames each
+anim 196 250 8 9        # top left      tiles 8-9
+anim 197 250 10 11      # top right     tiles 10-11
+anim 200 250 12 13      # bottom left   tiles 12-13
+anim 201 250 14 15      # bottom right  tiles 14-15
+
+# server           tiles 16-19
+anim 143 275 16 17 18 19
+
+# water            tiles 20-23
+anim 204 400 20 21 22 23

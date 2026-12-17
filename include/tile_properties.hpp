@@ -10,17 +10,18 @@
 //
 //   # comment
 //   205 solid
-//   12 solid movable searchable
+//   12 solid searchable shootthrough
 class TileProperties {
 public:
 	enum Flag : std::uint8_t {
-		Solid      = 1 << 0, // cannot be entered (walls, water...)
-		Hazard     = 1 << 1, // entering it kills the player
-		Movable    = 1 << 2, // can be pushed (chairs, boxes...)
-		Searchable = 1 << 3, // can hold a secret (boxes, tables...)
-		Special    = 1 << 4, // elevator, teleporter, animated... (subtypes come later)
+		Solid        = 1 << 0, // cannot be entered (walls, water...)
+		Hazard       = 1 << 1, // whatever enters it is destroyed (the trash compactor floor)
+		Searchable   = 1 << 2, // can hold a secret
+		Special      = 1 << 3, // elevator, teleporter, animated... (subtypes come later)
+		ShootThrough = 1 << 4, // solid, but shots and blasts pass over or through it (a window, a bed)
+		Transform    = 1 << 5, // changes into another tile when a blast or similar hits it (a wooden bridge -> water)
 	};
-	static constexpr int kFlagCount = 5;
+	static constexpr int kFlagCount = 6;
 
 	// Number of tiles in the sheet; existing flags are kept.
 	void resize(int tileCount) { m_flags.resize(static_cast<std::size_t>(tileCount), 0); }

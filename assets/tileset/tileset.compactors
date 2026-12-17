@@ -1,0 +1,23 @@
+# Trash compactors for tileset.png
+#
+#   compactor <open: 4 tiles> <closing/opening: 4 tiles> <closed: 4 tiles>
+#       The part of the compactor that changes is 2x2 tiles. In each group the tiles are:
+#       top left, top right, bottom left, bottom right.
+#       The game looks for the four "open" tiles in that arrangement in every level, so painting
+#       them in the level editor is all it takes to put a compactor in. The tiles around the
+#       moving part (10, 8, 19, 5...) are ordinary scenery.
+#       Of the open tiles, the ones with the hazard flag in tileset.props are the floor:
+#       whatever enters them is destroyed.
+#   step_ms <ms>     how long the in-between picture shows, going down and going up
+#   closed_ms <ms>   how long it stays closed before it opens again
+#
+# The whole thing, 3x3 tiles:
+#    open                  closing / opening       closed
+#    144 145 10            146 147 10              152 153 10
+#    148 148  8            150 151  8              156 157  8
+#    5   5 19              5   5 19                5   5 19
+
+compactor  144 145 148 148   146 147 150 151   152 153 156 157
+
+step_ms 300
+closed_ms 1500

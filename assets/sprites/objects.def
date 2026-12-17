@@ -1,0 +1,32 @@
+# Object pictures of objects.png (24x24, one column, picture 0 = the top one).
+# One line per picture:
+#
+#   object <picture> [name] [searchable] [destructible] [after_search <picture>] [after_destroy <picture>]
+#
+#   name           optional, shown in the level editor (one word)
+#   searchable     the player can search it with Z, and it can hide something (a medkit, a key card...)
+#   destructible   a blast or weapon can destroy it
+#   after_search   picture it turns into once it has been searched (a closed box -> an open box)
+#   after_destroy  picture left behind when it is destroyed (a crate -> a pile of splinters).
+#                  Without it the object just vanishes.
+#
+# Every object can be pushed. A picture without a line here is a plain object.
+# Fill these in with the names and attributes of your 15 pictures, for example:
+#   object 3 crate searchable destructible after_search 4 after_destroy 5
+#
+# (these are all plain until you edit them)
+object 0 crateAFull searchable destructible after_search 3
+object 1 crateBFull searchable destructible after_search 4
+object 2 crateCFull searchable destructible after_search 5
+object 3 crateAempty searchable destructible
+object 4 crateAempty searchable destructible
+object 5 crateAempty searchable destructible
+object 6 chairA destructible
+object 7 chairB destructible
+object 8 chairC destructible
+object 9 chairD destructible
+object 10 stool destructible
+object 11 canister destructible after_destroy 12
+object 12 canisterdestroyed 
+object 13 labequipment 
+

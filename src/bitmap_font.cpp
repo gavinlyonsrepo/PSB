@@ -1,5 +1,22 @@
 #include "bitmap_font.hpp"
-#include <cstdint>
+
+namespace {
+
+// Position of a character in the font strip. The strip is in C64 screen-code order:
+//   0 @   1-26 A-Z   27 [   29 ]   32-63 identical to ASCII 32-63
+//   (space ! " # $ % & ' ( ) * + , - . / 0-9 : ; < = > ?)
+// Lower case is drawn as upper case. Anything else becomes '?'.
+int glyphIndex(char ch) {
+	if (ch >= 'A' && ch <= 'Z') return ch - 'A' + 1;
+	if (ch >= 'a' && ch <= 'z') return ch - 'a' + 1;
+	if (ch >= 32 && ch <= 63) return ch;
+	if (ch == '@') return 0;
+	if (ch == '[') return 27;
+	if (ch == ']') return 29;
+	return 63; // '?'
+}
+
+} // namespace
 
 bool BitmapFont::load(const std::string& texturePath) {
 	if (!m_texture.loadFromFile(texturePath))
@@ -20,42 +37,38 @@ void BitmapFont::draw(sf::RenderTarget& target, const std::string& text,
 	sf::VertexArray vertices(sf::Quads);
 	sf::Vector2f cursor = position;
 
+	const float cellW = m_charSize.x * scale;
+	const float cellH = m_charSize.y * scale;
+
 	for (char ch : text) {
 		if (ch == '\n') {
 			cursor.x = position.x;
-			cursor.y += m_charSize.y * scale;
+			cursor.y += cellH;
 			continue;
 		}
 
-		std::uint8_t index = 63; // fallback character (e.g. '?')
-        if (ch >= 'A' && ch <= 'Z') {
-            index = ch - 'A' + 1; // 'A' is at index 1
-        } else if (ch >= '0' && ch <= '9') {
-            index = ch - '0' + 48; // digits start at index 48
-        } else if (ch >= 'a' && ch <= 'z') {
-            index = ch - 'a' + 1; // treat lowercase as uppercase
-        } else if (ch == ' ') {
-            index = 38; // space
-        } else if (ch == '.') {
-            index = 46;
-        } else if (ch == ':') {
-            index = 58;
-        } // add more symbols as needed
-		int ty = index * m_charSize.y; // vertical strip
+		// A space is just a gap: nothing to draw, whatever the font has at that position.
+		if (ch == ' ') {
+			cursor.x += cellW;
+			continue;
+		}
 
-		sf::FloatRect texRect(0, ty, m_charSize.x, m_charSize.y);
+		const float tu = 0.f;
+		const float tv = static_cast<float>(glyphIndex(ch) * static_cast<int>(m_charSize.y)); // vertical strip
+		const float tw = static_cast<float>(m_charSize.x);
+		const float th = static_cast<float>(m_charSize.y);
 
-		sf::Vector2f topLeft     = cursor;
-		sf::Vector2f topRight    = cursor + sf::Vector2f(m_charSize.x * scale, 0);
-		sf::Vector2f bottomRight = cursor + sf::Vector2f(m_charSize.x * scale, m_charSize.y * scale);
-		sf::Vector2f bottomLeft  = cursor + sf::Vector2f(0, m_charSize.y * scale);
+		const sf::Vector2f topLeft     = cursor;
+		const sf::Vector2f topRight    = cursor + sf::Vector2f(cellW, 0.f);
+		const sf::Vector2f bottomRight = cursor + sf::Vector2f(cellW, cellH);
+		const sf::Vector2f bottomLeft  = cursor + sf::Vector2f(0.f, cellH);
 
-		vertices.append({topLeft, color, sf::Vector2f(texRect.left, texRect.top)});
-		vertices.append({topRight, color, sf::Vector2f(texRect.left + texRect.width, texRect.top)});
-		vertices.append({bottomRight, color, sf::Vector2f(texRect.left + texRect.width, texRect.top + texRect.height)});
-		vertices.append({bottomLeft, color, sf::Vector2f(texRect.left, texRect.top + texRect.height)});
+		vertices.append(sf::Vertex(topLeft,     color, sf::Vector2f(tu,      tv)));
+		vertices.append(sf::Vertex(topRight,    color, sf::Vector2f(tu + tw, tv)));
+		vertices.append(sf::Vertex(bottomRight, color, sf::Vector2f(tu + tw, tv + th)));
+		vertices.append(sf::Vertex(bottomLeft,  color, sf::Vector2f(tu,      tv + th)));
 
-		cursor.x += m_charSize.x * scale;
+		cursor.x += cellW;
 	}
 
 	target.draw(vertices, states);

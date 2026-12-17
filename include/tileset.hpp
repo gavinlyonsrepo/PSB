@@ -3,15 +3,11 @@
 #include <SFML/Graphics.hpp>
 #include <string>
 
-// A tileset image laid out as a grid of cells. Each cell is cellSize big;
-// the tile itself is the top-left tileSize pixels and the rest of the cell is
-// padding. For tileset.png / tilesalpha.png: 32x6072 px, cells of 32x24, tiles
-// of 24x24 (the 8x24 black strip is padding) = 1 column x 253 rows.
+// A tileset image laid out as a grid of cells. E
 class Tileset {
 public:
 	bool load(const std::string& path,
-	          sf::Vector2u tileSize = {24, 24},
-	          sf::Vector2u cellSize = {32, 24});
+	          sf::Vector2u tileSize = {24, 24});
 
 	const sf::Texture& texture() const { return m_texture; }
 	sf::Vector2u tileSize() const { return m_tileSize; }

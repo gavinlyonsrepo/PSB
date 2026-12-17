@@ -20,6 +20,19 @@ add_executable(petscii_sequel
 	src/bitmap_font.cpp
 	src/level_editor.cpp
 	src/splash.cpp
+	src/hud.cpp
+	src/virtual_screen.cpp
+	src/end_screen.cpp
+	src/tile_animations.cpp 
+	src/animated_tiles.cpp
+	src/doors.cpp
+	src/door_style.cpp
+	src/robots.cpp 
+	src/sprite_sheet.cpp
+	src/objects.cpp
+	src/object_set.cpp
+	src/compactors.cpp
+	src/compactor_style.cpp
 )
 
 target_include_directories(petscii_sequel PRIVATE include)

@@ -21,7 +21,7 @@ public:
 	void draw(sf::RenderTarget& target) override;
 
 private:
-	enum class Tool { Tile, Player, Robot, Secret, Flags };
+	enum class Tool { Tile, Player, Robot, Secret, Object, Door, Flags };
 	enum class NumberMode { Off, Hex, Decimal };
 
 	struct Layout {
@@ -47,6 +47,8 @@ private:
 	void numberKey(int n);
 	void applyTool(sf::Vector2i square, bool rightClick);
 	void paint(sf::Vector2i square);
+	void placeDoor(sf::Vector2i square);
+	void placeObject(sf::Vector2i square);
 	void onEscape();
 	void save();
 	void nextSheet();
@@ -70,6 +72,7 @@ private:
 	void drawStatus(sf::RenderTarget& target);
 	void decorate(sf::RenderTarget& target, sf::VertexArray& dots, int id, sf::Vector2f origin);
 	void drawMarkers(sf::RenderTarget& target);
+	void drawObjects(sf::RenderTarget& target);
 
 	std::string m_levelPath;
 	Level m_level;
@@ -82,10 +85,13 @@ private:
 
 	int m_tileSize = 24;
 	int m_zoom = 2;
+	int m_selectedObject = 0; // picture of objects.png the Object tool places
 	int m_selectedTile = 1;
 	Tool m_tool = Tool::Tile;
 	RobotType m_robotType = RobotType::Hover;
 	Patrol m_patrol = Patrol::NorthSouth;
+	DoorShape m_doorShape = DoorShape::Horizontal;
+	DoorLock m_doorLock = DoorLock::None;
 	SecretType m_secretType = SecretType::Medkit;
 	NumberMode m_numbers = NumberMode::Hex;
 	bool m_showFlags = true;

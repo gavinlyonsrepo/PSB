@@ -2,6 +2,9 @@
 
 #include <string>
 
+#include "compactor_style.hpp"
+#include "door_style.hpp"
+#include "tile_animations.hpp"
 #include "tile_properties.hpp"
 #include "tileset.hpp"
 
@@ -13,4 +16,7 @@ struct TilesetBundle {
 	std::string propsPath; // e.g. ".../assets/tileset/tileset.props"
 	Tileset tileset;
 	TileProperties props;
+	TileAnimations animations; // from <sheet>.anims, empty if there is none
+	DoorStyle doors;           // from <sheet>.doors, empty if there is none
+	CompactorStyle compactors; // from <sheet>.compactors, empty if there is none
 };

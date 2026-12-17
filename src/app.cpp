@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <iostream>
 
+#include "end_screen.hpp"
 #include "game.hpp"
 #include "level.hpp"
 #include "level_editor.hpp"
@@ -24,6 +25,7 @@ App::App()
 		std::cerr << "Failed to load bitmap font\n";
 
 	m_hasUiFont = loadUiFont();
+	m_objectSet.load(); // prints why if objects.png is missing: the game then simply has no objects
 
 	// The game can't run without its tiles: close the window so run() returns at once.
 	if (!tilesetBundle(Level::kDefaultTileset)) {
@@ -109,6 +111,7 @@ void App::applyPendingState() {
 			case StateId::MainMenu:    m_state = std::make_unique<MainMenu>(*this);    break;
 			case StateId::Game:        m_state = std::make_unique<Game>(*this);        break;
 			case StateId::LevelEditor: m_state = std::make_unique<LevelEditor>(*this); break;
+			case StateId::GameOver:    m_state = std::make_unique<EndScreen>(*this);   break;
 		}
 	}
 }
@@ -143,6 +146,23 @@ TilesetBundle* App::tilesetBundle(const std::string& file) {
 	bundle->props.resize(bundle->tileset.tileCount());
 	if (!bundle->props.load(bundle->propsPath))
 		std::cerr << "No usable tile flags in " << bundle->propsPath << ", starting with none\n";
+
+	// animated versions of some tiles: tileset.png -> tileset.anims (optional)
+	const std::string animsPath = std::filesystem::path(imagePath).replace_extension(".anims").string();
+	if (std::filesystem::exists(animsPath) &&
+	    !bundle->animations.load(animsPath, assetPath("tileset/"), bundle->tileset.tileSize(), bundle->tileset.tileCount()))
+		std::cerr << "Tile animations from " << animsPath << " ignored\n";
+
+	// door pictures and speed: tileset.png -> tileset.doors (optional)
+	const std::string doorsPath = std::filesystem::path(imagePath).replace_extension(".doors").string();
+	if (std::filesystem::exists(doorsPath) && !bundle->doors.load(doorsPath, bundle->tileset.tileCount()))
+		std::cerr << "Door styles from " << doorsPath << " ignored\n";
+
+	// trash compactors: tileset.png -> tileset.compactors (optional)
+	const std::string compactorsPath = std::filesystem::path(imagePath).replace_extension(".compactors").string();
+	if (std::filesystem::exists(compactorsPath) &&
+	    !bundle->compactors.load(compactorsPath, bundle->tileset.tileCount()))
+		std::cerr << "Compactors from " << compactorsPath << " ignored\n";
 
 	TilesetBundle* raw = bundle.get();
 	m_bundles[file] = std::move(bundle);

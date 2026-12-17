@@ -14,11 +14,12 @@ struct FlagName {
 };
 
 constexpr FlagName kNames[] = {
-	{TileProperties::Solid,      "solid"},
-	{TileProperties::Hazard,     "hazard"},
-	{TileProperties::Movable,    "movable"},
-	{TileProperties::Searchable, "searchable"},
-	{TileProperties::Special,    "special"},
+	{TileProperties::Solid,        "solid"},
+	{TileProperties::Hazard,       "hazard"},
+	{TileProperties::Searchable,   "searchable"},
+	{TileProperties::Special,      "special"},
+	{TileProperties::ShootThrough, "shootthrough"},
+	{TileProperties::Transform,    "transform"},
 };
 
 } // namespace
@@ -72,6 +73,10 @@ bool TileProperties::load(const std::string& path) {
 		std::uint8_t flags = 0;
 		std::string word;
 		while (iss >> word) {
+			if (word == "movable") { // old flag: objects are sprites now, there is nothing to mark
+				std::cerr << path << ":" << lineNo << ": 'movable' is no longer used, ignored\n";
+				continue;
+			}
 			Flag flag;
 			if (!fromName(word, flag)) {
 				std::cerr << path << ":" << lineNo << ": unknown flag '" << word << "'\n";
@@ -106,7 +111,7 @@ bool TileProperties::save(const std::string& path) const {
 	}
 
 	file << "# Tile flags: <tile id> <flag> [<flag> ...]\n";
-	file << "# flags: solid hazard movable searchable special\n";
+	file << "# flags: solid hazard searchable special shootthrough transform\n";
 
 	for (int id = 0; id < tileCount(); ++id) {
 		const std::uint8_t f = flags(id);

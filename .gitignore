@@ -1,3 +1,6 @@
 stuff/
 build/
+petscii-cppcheck-build-dir/
 .vscode
+petscii.cppcheck
+assets/levels/*.bak

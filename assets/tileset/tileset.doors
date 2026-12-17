@@ -1,0 +1,53 @@
+# Doors for tileset.png
+#
+# A door is three tiles. For a horizontal door (h) and an elevator door (e) they are
+# left, middle, right; for a vertical door (v) top, middle, bottom.
+# The middle tile is the one you walk through.
+#
+#   frame <h|v|e> <n> <tile> <tile> <tile>   one picture of the door.
+#                                            Frame 0 = closed, the last frame = fully open.
+#                                            Opening plays 0 -> last, closing plays last -> 0.
+#   lock <h|v> <red|green|blue> <tile> <new> a door that needs that key card shows tile <new>
+#                                            wherever a picture has tile <tile>. It is the key
+#                                            symbol on a wall piece. After the first time the
+#                                            door opens it is a normal door again.
+#   step_ms <ms>    time between two pictures while opening or closing
+#   hold_ms <ms>    how long it stays open after the last person has left
+#   retry_ms <ms>   wait before trying again when something is in the doorway
+#
+# Tile numbers are the original game's. Tile 9 is the floor you walk over.
+
+# ---- horizontal
+frame h 0 80 81 82      # closed
+frame h 1 84 85 86
+frame h 2 88 89 86
+frame h 3 17 9 91       # open
+
+# key symbol replaces the right wall piece (82) of the closed door
+lock h red   82 92      # spade
+lock h green 82 93      # heart
+lock h blue  82 94      # star
+
+# ---- vertical
+frame v 0 68 72 76      # closed
+frame v 1 69 73 77
+frame v 2 70 74 78
+frame v 3 27 9 15       # open
+
+# key symbol replaces the top wall piece (68) of the closed door
+lock v red   68 71
+lock v green 68 75
+lock v blue  68 79
+
+# ---- elevator door (always horizontal, tile 173 is the elevator controls).
+# For now it only opens and closes like a door; the lift itself comes later.
+frame e 0 80 81 173     # closed
+frame e 1 84 85 173
+frame e 2 181 89 173
+frame e 3 182 9 172    # open
+
+# The original counted time in game ticks: 5 per picture, 30 held open, 35 before retrying.
+# Here that is taken as 1/60 s per tick.
+step_ms 85
+hold_ms 500
+retry_ms 580

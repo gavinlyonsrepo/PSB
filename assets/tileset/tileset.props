@@ -1,5 +1,7 @@
 # Tile flags: <tile id> <flag> [<flag> ...]
-# flags: solid hazard movable searchable special
+# flags: solid hazard searchable special shootthrough transform
+0 solid
+1 solid
 2 solid
 3 solid
 4 solid
@@ -25,41 +27,34 @@
 26 solid
 27 solid
 28 solid
-29 solid movable
-30 solid special
-31 solid special
-32 solid movable
+30 special
+31 special
 33 solid
-34 solid special
-35 solid movable
-36 solid movable
+34 special
+35 solid searchable shootthrough
+36 solid searchable shootthrough
 37 solid
-39 solid movable
-40 solid searchable
-41 solid movable searchable
-42 solid movable
-43 solid searchable
-44 solid searchable
-45 solid movable searchable
-46 solid movable searchable
-47 solid searchable
+40 solid searchable shootthrough
+43 solid searchable shootthrough
+44 solid searchable shootthrough
+47 solid searchable shootthrough
 48 solid
 49 solid
 50 solid
-51 solid movable searchable
+51 solid searchable shootthrough
 52 solid
 53 solid searchable
 54 solid searchable
-55 solid searchable
+55 solid searchable shootthrough
 56 solid
 57 solid searchable
-58 solid movable
-59 solid searchable
-60 solid searchable
-61 solid searchable
+59 solid searchable shootthrough
+60 solid searchable shootthrough
+61 solid searchable shootthrough
 62 solid
 63 solid
 64 solid
+65 solid
 66 solid
 67 solid
 68 solid
@@ -71,11 +66,10 @@
 75 solid
 76 solid
 77 solid
-79 solid
+78 solid
 79 solid
 80 solid
 81 solid
-82 solid
 82 solid
 84 solid
 85 solid
@@ -91,34 +85,27 @@
 104 solid
 105 solid
 106 solid
-107 solid movable
-108 solid
-109 solid
 112 solid searchable
 113 solid
-114 solid
-118 solid
+114 solid shootthrough
+118 solid shootthrough
 119 solid searchable
-120 solid
+120 solid shootthrough
 128 solid
 129 solid
-130 solid movable
 132 solid
-133 solid
-135 solid movable
-136 solid
-137 solid
 138 solid searchable
 143 solid searchable
 144 solid
 145 solid
-146 solid
-147 solid
+148 hazard
 152 solid
 153 solid
-154 solid movable
-155 solid movable
+154 solid searchable shootthrough
+155 solid searchable shootthrough
+158 solid searchable shootthrough
 166 solid searchable
+169 special
 170 solid searchable
 172 solid
 174 solid
@@ -140,16 +127,20 @@
 195 solid
 196 solid searchable
 197 solid searchable
-198 solid movable
-199 solid movable searchable
 200 solid searchable
 201 solid searchable
 202 solid
 203 solid searchable
-204 solid
-211 solid
+204 solid transform
+205 transform
+206 transform
+207 transform
+208 transform
+209 transform
+210 transform
+211 solid shootthrough transform
 212 solid
-213 solid
+213 solid shootthrough transform
 215 solid
 216 solid
 217 solid
@@ -164,3 +155,4 @@
 226 solid
 236 solid
 237 solid
+244 transform

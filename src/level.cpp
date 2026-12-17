@@ -80,6 +80,9 @@ const char* toString(SecretType type) {
 		case SecretType::Medkit: return "medkit";
 		case SecretType::Bomb:   return "bomb";
 		case SecretType::Ammo:   return "ammo";
+		case SecretType::RedKey:   return "redkey";
+		case SecretType::GreenKey: return "greenkey";
+		case SecretType::BlueKey:  return "bluekey";
 	}
 	return "?";
 }
@@ -105,6 +108,28 @@ bool fromString(const std::string& text, SecretType& out) {
 	else if (text == "medkit") out = SecretType::Medkit;
 	else if (text == "bomb") out = SecretType::Bomb;
 	else if (text == "ammo") out = SecretType::Ammo;
+	else if (text == "redkey") out = SecretType::RedKey;
+	else if (text == "greenkey") out = SecretType::GreenKey;
+	else if (text == "bluekey") out = SecretType::BlueKey;
+	else return false;
+	return true;
+}
+
+const char* toString(DoorLock lock) {
+	switch (lock) {
+		case DoorLock::None:  return "none";
+		case DoorLock::Red:   return "red";
+		case DoorLock::Green: return "green";
+		case DoorLock::Blue:  return "blue";
+	}
+	return "?";
+}
+
+bool fromString(const std::string& text, DoorLock& out) {
+	if (text == "none") out = DoorLock::None;
+	else if (text == "red") out = DoorLock::Red;
+	else if (text == "green") out = DoorLock::Green;
+	else if (text == "blue") out = DoorLock::Blue;
 	else return false;
 	return true;
 }
@@ -235,6 +260,42 @@ bool Level::load(const std::string& path) {
 				return fail(path, d.line, "two secrets on one square");
 			parsed.m_secrets.push_back(secret);
 
+		} else if (word == "object") {
+			if (n != 4 && n != 5) return fail(path, d.line, "expected 'object <picture> <x> <y> [hidden item]'");
+			Object object;
+			if (!parseInt(d.tok[1], object.type) || object.type < 0)
+				return fail(path, d.line, "the picture number must be 0 or more");
+			if (!position(d, d.tok[2], d.tok[3], pos)) return false;
+			object.pos = pos;
+			if (n == 5) {
+				SecretType content;
+				if (!fromString(d.tok[4], content)) return fail(path, d.line, "unknown hidden item '" + d.tok[4] + "'");
+				object.content = content;
+			}
+			if (parsed.objectAt(pos.x, pos.y)) return fail(path, d.line, "two objects on one square");
+			parsed.m_objects.push_back(object);
+
+		} else if (word == "door") {
+			if (n != 4 && n != 5) return fail(path, d.line, "expected 'door <h|v|e> <x> <y> [red|green|blue]'");
+			Door door;
+			if (d.tok[1] == "h") door.shape = DoorShape::Horizontal;
+			else if (d.tok[1] == "v") door.shape = DoorShape::Vertical;
+			else if (d.tok[1] == "e") door.shape = DoorShape::Elevator;
+			else return fail(path, d.line, "a door is h (horizontal), v (vertical) or e (elevator)");
+			if (!position(d, d.tok[2], d.tok[3], pos)) return false;
+			door.pos = pos;
+			if (n == 5) {
+				if (door.shape == DoorShape::Elevator) return fail(path, d.line, "an elevator door has no key card");
+				if (!fromString(d.tok[4], door.lock)) return fail(path, d.line, "a door's key card is red, green or blue");
+			}
+			if (!parsed.canHoldDoor(door))
+				return fail(path, d.line, "the door does not fit inside the level (it is three tiles long)");
+			for (const Door& other : parsed.m_doors)
+				for (const sf::Vector2i& a : doorCells(door))
+					for (const sf::Vector2i& b : doorCells(other))
+						if (a == b) return fail(path, d.line, "two doors overlap");
+			parsed.m_doors.push_back(door);
+
 		} else {
 			return fail(path, d.line, "unknown directive '" + word + "'");
 		}
@@ -279,6 +340,17 @@ bool Level::save(const std::string& path) const {
 		file << "robot " << toString(r.type) << ' ' << r.pos.x << ' ' << r.pos.y << ' ' << toString(r.patrol) << '\n';
 	for (const Secret& s : m_secrets)
 		file << "secret " << toString(s.type) << ' ' << s.pos.x << ' ' << s.pos.y << '\n';
+	for (const Door& d : m_doors) {
+		file << "door " << (d.shape == DoorShape::Elevator ? 'e' : d.shape == DoorShape::Vertical ? 'v' : 'h') << ' ' << d.pos.x << ' ' << d.pos.y;
+		if (d.lock != DoorLock::None) file << ' ' << toString(d.lock);
+		file << '\n';
+	}
+
+	for (const Object& o : m_objects) {
+		file << "object " << o.type << ' ' << o.pos.x << ' ' << o.pos.y;
+		if (o.content) file << ' ' << toString(*o.content);
+		file << '\n';
+	}
 
 	return static_cast<bool>(file);
 }
@@ -348,4 +420,68 @@ bool Level::removeSecretAt(int x, int y) {
 	const bool removed = (it != m_secrets.end());
 	m_secrets.erase(it, m_secrets.end());
 	return removed;
+}
+
+const Door* Level::doorAt(int x, int y) const {
+	for (const Door& d : m_doors)
+		if (d.pos.x == x && d.pos.y == y) return &d;
+	return nullptr;
+}
+
+bool Level::canHoldDoor(const Door& door) const {
+	for (const sf::Vector2i& cell : doorCells(door))
+		if (!inBounds(cell.x, cell.y)) return false;
+	return true;
+}
+
+void Level::setDoor(const Door& door) {
+	for (Door& d : m_doors) {
+		if (d.pos == door.pos) {
+			d = door;
+			return;
+		}
+	}
+	m_doors.push_back(door);
+}
+
+bool Level::removeDoorAt(int x, int y) {
+	const auto it = std::remove_if(m_doors.begin(), m_doors.end(),
+		[&](const Door& d) { return d.pos.x == x && d.pos.y == y; });
+	const bool removed = (it != m_doors.end());
+	m_doors.erase(it, m_doors.end());
+	return removed;
+}
+
+const Object* Level::objectAt(int x, int y) const {
+	for (const Object& o : m_objects)
+		if (o.pos.x == x && o.pos.y == y) return &o;
+	return nullptr;
+}
+
+void Level::setObject(const Object& object) {
+	for (Object& o : m_objects) {
+		if (o.pos == object.pos) {
+			o = object;
+			return;
+		}
+	}
+	m_objects.push_back(object);
+}
+
+bool Level::removeObjectAt(int x, int y) {
+	const auto it = std::remove_if(m_objects.begin(), m_objects.end(),
+		[&](const Object& o) { return o.pos.x == x && o.pos.y == y; });
+	const bool removed = (it != m_objects.end());
+	m_objects.erase(it, m_objects.end());
+	return removed;
+}
+
+bool Level::setObjectContent(int x, int y, std::optional<SecretType> content) {
+	for (Object& o : m_objects) {
+		if (o.pos.x == x && o.pos.y == y) {
+			o.content = content;
+			return true;
+		}
+	}
+	return false;
 }

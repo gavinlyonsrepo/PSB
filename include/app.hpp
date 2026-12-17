@@ -5,10 +5,13 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "bitmap_font.hpp"
 #include "difficulty.hpp"
+#include "game_result.hpp"
+#include "object_set.hpp"
 #include "state.hpp"
 #include "tileset_bundle.hpp"
 
@@ -21,7 +24,7 @@ inline std::string assetPath(const std::string& relative) {
 	return std::string(PSB_ASSET_DIR) + relative;
 }
 
-enum class StateId { Splash, MainMenu, Game, LevelEditor };
+enum class StateId { Splash, MainMenu, Game, LevelEditor, GameOver };
 
 class App {
 public:
@@ -35,6 +38,9 @@ public:
 
 	sf::RenderWindow& window() { return m_window; }
 	BitmapFont& font() { return m_font; }
+
+	// The object pictures and what each kind can do (sprites/objects.png and objects.def).
+	ObjectSet& objectSet() { return m_objectSet; }
 
 	// TrueType font for text that needs lower case and punctuation (editor status bar).
 	sf::Font& uiFont() { return m_uiFont; }
@@ -55,6 +61,10 @@ public:
 	Difficulty difficulty() const { return m_difficulty; }
 	void cycleDifficulty(int step);
 
+	// How the last game ended: written by Game, read by the end screen.
+	const GameResult& result() const { return m_result; }
+	void setResult(GameResult result) { m_result = std::move(result); }
+
 private:
 	struct LevelInfo {
 		std::string file; // file name without extension (sort key)
@@ -70,6 +80,7 @@ private:
 
 	sf::RenderWindow m_window;
 	BitmapFont m_font;
+	ObjectSet m_objectSet; // loaded once at startup
 	sf::Font m_uiFont;
 	bool m_hasUiFont = false;
 	bool m_fullscreen = false;
@@ -77,6 +88,7 @@ private:
 	std::vector<LevelInfo> m_levels;
 	int m_selectedLevel = 0;
 	Difficulty m_difficulty = Difficulty::Medium;
+	GameResult m_result;
 
 	// Declared last so the current state is destroyed first.
 	std::unique_ptr<State> m_state;
